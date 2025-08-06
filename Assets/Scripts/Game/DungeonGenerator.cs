@@ -146,37 +146,43 @@ public class DungeonGenerator : MonoBehaviour
             int randomYPosition = UnityEngine.Random.Range(0, dungeonSize.y);
             int randomZPosition = UnityEngine.Random.Range(0, dungeonSize.z);
 
-            Vector3Int cellPosition = new Vector3Int(randomXPosition, randomYPosition, randomZPosition) * dungeonScaling;
+            Vector3Int cellPosition = new Vector3Int(randomXPosition, randomYPosition, randomZPosition);
 
-            int randomXScaling = UnityEngine.Random.Range(dungeonMinimumSize.x, dungeonMaximumSize.x);
-            int randomYScaling = UnityEngine.Random.Range(dungeonMinimumSize.y, dungeonMaximumSize.y);
-            int randomZScaling = UnityEngine.Random.Range(dungeonMinimumSize.z, dungeonMaximumSize.z);
+            int randomXScaling = UnityEngine.Random.Range(dungeonMinimumSize.x, dungeonMaximumSize.x + 1);
+            int randomYScaling = UnityEngine.Random.Range(dungeonMinimumSize.y, dungeonMaximumSize.y + 1);
+            int randomZScaling = UnityEngine.Random.Range(dungeonMinimumSize.z, dungeonMaximumSize.z + 1);
 
             Vector3Int cellScaling = new Vector3Int(randomXScaling, randomYScaling, randomZScaling);
 
             PlaceRoom(cellPosition, cellScaling, i);
         }
+
+        Debug.Log("Done placing rooms!");
+
     }
 
     // Places a room at the given coordinate.
     void PlaceRoom(Vector3Int position, Vector3Int scaling, int id)
     {
-        GameObject baseCube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        baseCube.transform.position = position;
 
         Room room = new(id);
         Cell currentCell = grid[position.x, position.y, position.z];
 
+        GameObject baseCube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        baseCube.transform.position = currentCell.position;
+        baseCube.transform.localScale = Vector3.one * dungeonScaling;
+
         currentCell.room = room;
         room.AddCell(currentCell);
 
-        for (int x = dungeonScaling; x < scaling.x * dungeonScaling; x += dungeonScaling)
+        for (int x = 1; x < scaling.x; x++)
         {
             GameObject newCube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             int newXPosition = position.x + x;
+            if (newXPosition >= dungeonSize.x) break;
 
             currentCell = grid[newXPosition, position.y, position.z];
-            newCube.transform.position = new Vector3(newXPosition, position.y, position.z);
+            newCube.transform.position = currentCell.position;
             newCube.transform.localScale = Vector3.one * dungeonScaling;
 
             currentCell.room = room;
@@ -184,13 +190,14 @@ public class DungeonGenerator : MonoBehaviour
 
         }
 
-        for (int y = dungeonScaling; y < scaling.y * dungeonScaling; y += dungeonScaling)
+        for (int y = 1; y < scaling.y; y++)
         {
             GameObject newCube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             int newYPosition = position.y + y;
+            if (newYPosition >= dungeonSize.y) break;
 
             currentCell = grid[position.x, newYPosition, position.z];
-            newCube.transform.position = new Vector3(position.x, newYPosition, position.z);
+            newCube.transform.position = currentCell.position;
             newCube.transform.localScale = Vector3.one * dungeonScaling;
 
             currentCell.room = room;
@@ -198,13 +205,14 @@ public class DungeonGenerator : MonoBehaviour
 
         }
 
-        for (int z = dungeonScaling; z < scaling.z * dungeonScaling; z += dungeonScaling)
+        for (int z = 1; z < scaling.z; z++)
         {
             GameObject newCube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             int newZPosition = position.z + z;
+            if (newZPosition >= dungeonSize.z) break;
 
             currentCell = grid[position.x, position.y, newZPosition];
-            newCube.transform.position = new Vector3(position.x, position.y, newZPosition);
+            newCube.transform.position = currentCell.position;
             newCube.transform.localScale = Vector3.one * dungeonScaling;
 
             currentCell.room = room;
