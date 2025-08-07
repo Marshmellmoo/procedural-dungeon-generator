@@ -464,11 +464,11 @@ MonoBehaviour:
     y: 2
     z: 2
   dungeonSize:
-    x: 5
-    y: 3
+    x: 8
+    y: 8
     z: 8
   dungeonScaling: 5
-  amountOfRooms: 2
+  amountOfRooms: 5
 --- !u!4 &2032354649
 Transform:
   m_ObjectHideFlags: 0
