@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Unity.Collections;
 using UnityEngine;
 
 public class DungeonGenerator : MonoBehaviour
@@ -13,7 +14,7 @@ public class DungeonGenerator : MonoBehaviour
 
 
     // --- Private Variables ---
-    private List<Room> generatedRooms = new();
+    private List<DungeonRoom> generatedRooms = new();
 
     [Serializable]
     public struct DungeonSize
@@ -27,67 +28,20 @@ public class DungeonGenerator : MonoBehaviour
         }
     }
 
-    [Serializable]
-    class Cell
-    {
-        // Represents a single cell in the dungeon grid.
-        public Vector3Int position;
-        public Room room = null;
-        public GameObject roomInstance;
-    }
-
     // 3D grid to hold all cells.
-     private Cell[,,] grid;
-
-    class Room
-    {
-        public int RoomID { get; set; }
-        public Vector3Int Position { get; set; }
-        public List<Cell> Cells = new();
-        public Vector3Int Center { get; private set; }
-        public List<Room> ConnectedRooms = new();
-
-        public Room(int id, Vector3Int position)
-        {
-            RoomID = id;
-            Position = position;
-        }
-        public void AddCell(Cell cell)
-        {
-            Cells.Add(cell);
-            cell.room = this;
-        }
-
-        public void ConnectRoom() {}
-
-        public void SetCenter()
-        {
-            if (Cells.Count == 0) return;
-
-            int sumX = 0, sumY = 0, sumZ = 0;
-            foreach (var cell in Cells)
-            {
-                sumX += cell.position.x;
-                sumY += cell.position.y;
-                sumZ += cell.position.z;
-            }
-
-            Center = new Vector3Int(sumX / Cells.Count, sumY / Cells.Count, sumZ / Cells.Count);
-        }
-        
-    }
+     private DungeonGridCell[,,] grid;
 
     // Initializes the grid based on dungeonSize.
     void InitializeGrid()
     {
-        grid = new Cell[dungeonSize.x, dungeonSize.y, dungeonSize.z];
+        grid = new DungeonGridCell[dungeonSize.x, dungeonSize.y, dungeonSize.z];
         for (int x = 0; x < dungeonSize.x; x++)
         {
             for (int y = 0; y < dungeonSize.y; y++)
             {
                 for (int z = 0; z < dungeonSize.z; z++)
                 {
-                    grid[x, y, z] = new Cell
+                    grid[x, y, z] = new DungeonGridCell
                     {
                         position = new Vector3Int(x, y, z) * dungeonScaling
                     };
@@ -178,7 +132,7 @@ public class DungeonGenerator : MonoBehaviour
     // Places a room at the given coordinate and scales from base position.
     void PlaceRoom(Vector3Int position, Vector3Int scaling, int id)
     {
-        Room room = new(id, position);
+        DungeonRoom room = new(id, position);
 
         // Place cubes in a block of size scaling.x * scaling.y * scaling.z
         for (int x = 0; x < scaling.x; x++)
@@ -196,7 +150,7 @@ public class DungeonGenerator : MonoBehaviour
                     int gridZ = position.z + z;
                     if (gridZ >= dungeonSize.z) break;
 
-                    Cell currentCell = grid[gridX, gridY, gridZ];
+                    DungeonGridCell currentCell = grid[gridX, gridY, gridZ];
 
                     GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     cube.transform.position = currentCell.position;
@@ -210,6 +164,13 @@ public class DungeonGenerator : MonoBehaviour
 
         room.SetCenter();
         generatedRooms.Add(room);
+    }
+
+    void ConnectRooms()
+    {
+        // Delaunay triangulation algorithm to connect rooms.
+        List<Vector3Int> points = new();
+        // DelaunayTriangulation(points);
     }
 
     void Update()
