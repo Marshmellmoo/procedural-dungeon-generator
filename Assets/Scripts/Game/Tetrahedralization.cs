@@ -248,38 +248,40 @@ public class Tetrahedralization : MonoBehaviour
 
     }
 
-    public List<Vector3> points { get; private set; }
+    public List<Vector3> Points { get; private set; }
     public List<Edge> Edges { get; private set; }
     public List<Triangle> Triangles { get; private set; }
     public List<Tetrahedron> Tetrahedrons { get; private set; }
 
     public Tetrahedralization()
     {
+        Points = new List<Vector3>();
+        
         Edges = new List<Edge>();
         Triangles = new List<Triangle>();
         Tetrahedrons = new List<Tetrahedron>();
     }
 
+    // Needs to return a graph of already connected edges, etc.
     public Tetrahedralization Triangulate(List<Vector3> points)
     {
         Tetrahedralization tetrahedralization = new Tetrahedralization();
-        tetrahedralization.points = points;
+        tetrahedralization.Points = points;
 
+        // Creating super tetrahedron / triangle.
         Tetrahedron superTetra = CreateSuperTetrahedron();
 
         HashSet<Edge> edges = new();
         HashSet<Triangle> triangles = new();
         HashSet<Tetrahedron> tetrahedra = new() { superTetra };
 
-        // Implement Delaunay triangulation algorithm here
-        // This is a placeholder for the actual triangulation logic
-        // tetrahedralization.DelaunayTriangulation(points);
         foreach (var point in points)
         {
 
             HashSet<Edge> boundaryEdges = new();
             HashSet<Triangle> boundaryFaces = new();
 
+            // Checking every tetrahedron for points that may overlap it's circumsphere. 
             foreach (var tetra in tetrahedra)
             {
                 if (tetra.PointInCircumsphere(point))
@@ -295,7 +297,18 @@ public class Tetrahedralization : MonoBehaviour
                 }
             }
 
-            tetrahedra.RemoveWhere(t => t.bad);
+            // Remove bad tetrahedron, triangles, and edges.
+            edges.RemoveWhere(edge => edge.bad);
+            triangles.RemoveWhere(triangle => triangle.bad);
+            tetrahedra.RemoveWhere(tetra => tetra.bad);
+
+            // Fill in all the cavities!
+            foreach (var edge in boundaryEdges)
+            {
+                Triangle newTriangle = new(edge, point);
+                triangles.Add(newTriangle);
+                edges.Add(edge);
+            }
 
             foreach (var face in boundaryFaces)
             {
@@ -303,35 +316,31 @@ public class Tetrahedralization : MonoBehaviour
                 tetrahedra.Add(newTetrahedron);
             }
 
-            foreach (var edge in boundaryEdges)
-            {
-                Triangle newTriangle = new(edge, point);
-                triangles.Add(newTriangle);
-                edges.Add(edge);
-            }
         }
 
+        // Getting rid of supertetrahedron.
         List<Tetrahedron> toRemove = new List<Tetrahedron>();
 
         foreach (var tetra in tetrahedra) { if (tetra.HasMatchingVertex(superTetra)) { toRemove.Add(tetra); } }
-        foreach (var tetra in toRemove) { tetrahedra.Remove(tetra);  }
+        foreach (var tetra in toRemove) { tetrahedra.Remove(tetra); }
 
         tetrahedralization.Edges = new List<Edge>(edges);
         tetrahedralization.Triangles = new List<Triangle>(triangles);
         tetrahedralization.Tetrahedrons = new List<Tetrahedron>(tetrahedra);
-        return tetrahedralization;
         
-     }
+        return tetrahedralization;
+
+    }
 
     Tetrahedron CreateSuperTetrahedron()
     {
-        int scaleFactor = 2;
+        int scaleFactor = 3;
 
         List<float> xCoordinates = new List<float>();
         List<float> yCoordinates = new List<float>();
         List<float> zCoordinates = new List<float>();
 
-        foreach (Vector3 point in points)
+        foreach (Vector3 point in Points)
         {
             xCoordinates.Add(point.x);
             yCoordinates.Add(point.y);

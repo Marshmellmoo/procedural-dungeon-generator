@@ -3,9 +3,10 @@ using UnityEngine;
 public class DungeonGridCell : MonoBehaviour
 {
 
-    public Vector3Int position;
+    public Vector3 position;
     public DungeonRoom room = null;
     public GameObject roomInstance;
+    public bool IsOccupied => room != null;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()

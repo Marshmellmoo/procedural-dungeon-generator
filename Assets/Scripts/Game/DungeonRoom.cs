@@ -6,7 +6,7 @@ public class DungeonRoom : MonoBehaviour
     public int RoomID { get; set; }
     public Vector3Int Position { get; set; }
     public List<DungeonGridCell> Cells = new();
-    public Vector3Int Center { get; private set; }
+    public Vector3 Center { get; private set; }
     public List<DungeonRoom> ConnectedRooms = new();
 
     public DungeonRoom(int id, Vector3Int position)
@@ -26,7 +26,7 @@ public class DungeonRoom : MonoBehaviour
     {
         if (Cells.Count == 0) return;
 
-        int sumX = 0, sumY = 0, sumZ = 0;
+        float sumX = 0, sumY = 0, sumZ = 0;
         foreach (var cell in Cells)
         {
             sumX += cell.position.x;
@@ -34,7 +34,7 @@ public class DungeonRoom : MonoBehaviour
             sumZ += cell.position.z;
         }
 
-        Center = new Vector3Int(sumX / Cells.Count, sumY / Cells.Count, sumZ / Cells.Count);
+        Center = new Vector3(sumX / Cells.Count, sumY / Cells.Count, sumZ / Cells.Count);
     }
         
     // Start is called once before the first execution of Update after the MonoBehaviour is created
