@@ -114,8 +114,10 @@ public class DungeonGenerator : MonoBehaviour
         // Visualize all edges
         foreach (var edge in dulaney_tetrahedralization.Edges)
         {
-            Debug.DrawLine(edge.pointA, edge.pointB, Color.red); // Draws for 10 seconds
+            Debug.DrawLine(edge.pointA, edge.pointB, Color.red, 100f); // Draws for 10 seconds
         }
+
+        Debug.Log("Hello world!");
     }
 
     // Randomly place rooms on the (x, y, z) axis of the initialized grid.

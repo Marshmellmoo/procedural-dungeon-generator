@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class DungeonRoom : MonoBehaviour
+public class DungeonRoom
 {
     public int RoomID { get; set; }
     public Vector3Int Position { get; set; }
@@ -36,16 +36,5 @@ public class DungeonRoom : MonoBehaviour
 
         Center = new Vector3(sumX / Cells.Count, sumY / Cells.Count, sumZ / Cells.Count);
     }
-        
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
+    
 }
