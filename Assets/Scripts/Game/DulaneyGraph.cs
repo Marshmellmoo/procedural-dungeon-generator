@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Random = System.Random;
 
 public class DulaneyGraph
 {
@@ -13,6 +14,12 @@ public class DulaneyGraph
             PointA = edge.pointA;
             PointB = edge.pointB;
             Distance = Vector3.Distance(PointA, PointB);
+        }
+
+        public bool SharesPoint(Vector3 point)
+        {
+
+            return false;
         }
 
         override public bool Equals(object obj)
@@ -31,82 +38,93 @@ public class DulaneyGraph
         }
     }
 
-    public HashSet<Edge> edgeList;
-    public HashSet<Edge> chosenEdges;
+public HashSet<Edge> EdgeList;
+    public HashSet<Edge> ChosenEdges;
+    public HashSet<Edge> RemainingEdges;
+
+    // -- Privates --
+    Random random;
+    float killChance = .15f;
+    bool active = false;
+
 
     public DulaneyGraph()
     {
-        edgeList = new HashSet<Edge>();
-        chosenEdges = new HashSet<Edge>();
+        ChosenEdges = new HashSet<Edge>();
+        EdgeList = new HashSet<Edge>();
     }
 
     public void AddEdge(Tetrahedralization.Edge edge)
     {
         Edge newEdge = new(edge);
-        edgeList.Add(newEdge);
+        EdgeList.Add(newEdge);
+        active = true;
     }
 
-    void MinimumSpanningTree()
-    { 
+    public List<DulaneyGraph.Edge> MinimumSpanningTree(Vector3 start)
+    {
+        if (!active) { return null; }
+
+        HashSet<Vector3> allVerticies = new();
+        HashSet<Vector3> visitedVerticies = new();
+        HashSet<Edge> unusedEdges = new();
+
+        List<Edge> bestRoute = new();
+
+        foreach (var edge in EdgeList)
+        {
+            allVerticies.Add(edge.PointA);
+            allVerticies.Add(edge.PointB);
+            unusedEdges.Add(edge);
+        }
+
+        visitedVerticies.Add(start);
+        allVerticies.Remove(start);
+
+        while (allVerticies.Count > 0)
+        {
+
+            float minimumCost = float.PositiveInfinity;
+            Edge minimumCostEdge = null;
+
+            foreach (var edge in unusedEdges)
+            {
+                if (visitedVerticies.Contains(edge.PointA) || visitedVerticies.Contains(edge.PointB))
+                {
+                    if (edge.Distance < minimumCost)
+                    {
+                        minimumCostEdge = edge;
+                        minimumCost = edge.Distance;
+                    }
+
+                }
+            }
+
+            if (minimumCostEdge != null)
+            {
+                bestRoute.Add(minimumCostEdge);
+                visitedVerticies.Add(minimumCostEdge.PointA);
+                visitedVerticies.Add(minimumCostEdge.PointB);
+                allVerticies.Remove(minimumCostEdge.PointA);
+                allVerticies.Remove(minimumCostEdge.PointB);
+                unusedEdges.Remove(minimumCostEdge);
+            }
+        }
+
+        RemainingEdges = unusedEdges;
+        ChosenEdges = new HashSet<Edge>(bestRoute);
+        return bestRoute;
+    }
+
+    public void IncludeRandomEdges() {
         
+        foreach (var edge in RemainingEdges)
+        {
+            if (random.NextDouble() < killChance)
+            {
+                ChosenEdges.Add(edge);
+                RemainingEdges.Remove(edge);
+            }
+        }
     }
-
-
-
-
-
-    // class Node(string name, Vector3 position)
-    // {
-    //     public String current = name;
-    //     public Vector3 position = position;
-    //     public List<Node> neighbors = new();
-
-    //     Node FindClosestNeighbor()
-    //     {
-    //         if (neighbors.Count = 0) { return null; }
-    //         Node closest = neighbors.Max(n => n.position.Distance(this.position));
-    //     }
-
-    // }
-
-    // public string name;
-    // public Dictionary<string, Node> nodes;
-
-    // public DulaneyGraph(string name)
-    // {
-    //     name = name;
-    //     nodes = new Dictionary<string, Node>();
-    // }
-
-    // void AddNode(string name, Vector3 position)
-    // {
-    //     Node newNode = new(position);
-    //     nodes.Add(name, newNode);
-    // }
-
-    // Node GetNode(string node)
-    // {
-    //     return nodes[node];
-    // }
-
-    // void ConnectNodes(string a, string b)
-    // {
-    //     if (!a.neighbors.contains(GetNode(b))) { a.neighbors.Add(b); }
-    //     if (!b.neighbors.contains(GetNode(a))) { b.neighbors.Add(a); }
-    // }
-
-    // List<Node> GetNeighbors(string node)
-    // {
-    //     return node.neighbors;
-    // }
-
-    // Node GetClosestNeighbor(string node)
-    // {
-    //     return node.FindClosestNeighbor();
-    // }
-
-    // List<Node> GetAllNodes()
-    // {
-    //     return nodes;
-    // }
 }

@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Unity.Collections;
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.InputSystem.DualShock;
+using UnityEngine.Rendering;
 
 public class DungeonGenerator : MonoBehaviour
 {
@@ -19,6 +21,8 @@ public class DungeonGenerator : MonoBehaviour
     // --- Private Variables ---
     private List<DungeonRoom> _generatedRooms = new();
     private List<Vector3> _roomCenters = new();
+    private Tetrahedralization dulaney_tetrahedralization;
+    private List<DulaneyGraph.Edge> pathfinding;
 
     [Serializable]
     public struct DungeonSize
@@ -107,17 +111,14 @@ public class DungeonGenerator : MonoBehaviour
     {
         InitializeGrid();
         GenerateRooms();
-
-        Tetrahedralization dulaney_tetrahedralization = new();
-        dulaney_tetrahedralization.Triangulate(_roomCenters);
-
-        // Visualize all edges
-        foreach (var edge in dulaney_tetrahedralization.Edges)
+        ConnectRooms();
+        
+        foreach (var edge in pathfinding)
         {
-            Debug.DrawLine(edge.pointA, edge.pointB, Color.red, 100f); // Draws for 10 seconds
+            Debug.DrawLine(edge.PointA, edge.PointB, Color.red); // Draws for 10 seconds
         }
 
-        Debug.Log("Hello world!");
+        Debug.Log("Dungeon has finished generating.");
     }
 
     // Randomly place rooms on the (x, y, z) axis of the initialized grid.
@@ -204,8 +205,27 @@ public class DungeonGenerator : MonoBehaviour
     void ConnectRooms()
     {
         // Delaunay triangulation algorithm to connect rooms.
-        List<Vector3Int> points = new();
-        // DelaunayTriangulation(points);
+        dulaney_tetrahedralization = new Tetrahedralization();
+        dulaney_tetrahedralization.Triangulate(_roomCenters);
+
+        // To connect rooms, using the DulaneyGraph object use chosen
+        // edges vriable, and match the points of each edge to a room.
+        // For example: one edge will have a point A and point B corresponding
+        // to a point A and pointB in _roomCenters list. Use that to connect rooms.
+        DulaneyGraph graph = new();
+        List<DulaneyGraph.Edge> edges = new();
+
+        foreach (var edge in dulaney_tetrahedralization.Edges) { edges.Add(new DulaneyGraph.Edge(edge)); }
+
+        graph.MinimumSpanningTree(edges[0].PointA);
+        graph.IncludeRandomEdges();
+        pathfinding = new List<DulaneyGraph.Edge>(graph.ChosenEdges);
+    
+    }
+
+    void CreateDoors()
+    {
+
     }
 
     void Update()
