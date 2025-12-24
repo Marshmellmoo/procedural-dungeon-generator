@@ -1,12 +1,12 @@
 using UnityEngine;
 
-public class DungeonGridCell : MonoBehaviour
+public class DungeonGridCell
 {
 
-    public Vector3 position;
-    public DungeonRoom room = null;
-    public GameObject roomInstance;
-    public bool IsOccupied => room != null;
+    public Vector3 Position;
+    public DungeonRoom Room = null;
+    public GameObject RoomInstance;
+    public bool IsOccupied => Room != null;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()

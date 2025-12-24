@@ -51,7 +51,7 @@ public class DungeonGenerator : MonoBehaviour
                 {
                     grid[x, y, z] = new DungeonGridCell
                     {
-                        position = new Vector3Int(x, y, z) * dungeonScaling
+                        Position = new Vector3Int(x, y, z) * dungeonScaling
                     };
 
                     // // Draw wireframe cube (edges only) at each grid cell
@@ -112,10 +112,16 @@ public class DungeonGenerator : MonoBehaviour
         InitializeGrid();
         GenerateRooms();
         ConnectRooms();
-        
+        CreateHallways();
+
+        // foreach (var edge in dulaney_tetrahedralization.Edges)
+        // {
+        //     Debug.DrawLine(edge.pointA, edge.pointB, Color.red, 100f);
+        // }
+
         foreach (var edge in pathfinding)
         {
-            Debug.DrawLine(edge.PointA, edge.PointB, Color.red); // Draws for 10 seconds
+            Debug.DrawLine(edge.PointA, edge.PointB, Color.red, 100f);
         }
 
         Debug.Log("Dungeon has finished generating.");
@@ -129,7 +135,7 @@ public class DungeonGenerator : MonoBehaviour
 
     }
 
-    // Places a room at the given coordinate and scales from base position.
+
     void PlaceRoom(int id, int recursion)
     {
 
@@ -188,16 +194,18 @@ public class DungeonGenerator : MonoBehaviour
 
                     DungeonGridCell currentCell = grid[gridX, gridY, gridZ];
                     GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    cube.transform.position = currentCell.position;
+                    cube.transform.position = currentCell.Position;
                     cube.transform.localScale = Vector3.one * dungeonScaling;
 
-                    currentCell.room = room;
+                    currentCell.Room = room;
+                    currentCell.RoomInstance = cube;
                     room.AddCell(currentCell);
                 }
             }
         }
 
         room.SetCenter();
+        room.FindBoundaryCells();
         _generatedRooms.Add(room);
         _roomCenters.Add(room.Center);
     }
@@ -217,15 +225,84 @@ public class DungeonGenerator : MonoBehaviour
 
         foreach (var edge in dulaney_tetrahedralization.Edges) { edges.Add(new DulaneyGraph.Edge(edge)); }
 
-        graph.MinimumSpanningTree(edges[0].PointA);
-        graph.IncludeRandomEdges();
+        graph.MinimumSpanningTree(edges, edges[0].PointA);
+        // graph.IncludeRandomEdges();
         pathfinding = new List<DulaneyGraph.Edge>(graph.ChosenEdges);
     
     }
 
-    void CreateDoors()
+    void CreateHallways()
     {
+        CreateDoors(true);
+    }
 
+    List<DungeonGridCell> CreateDoors(bool visualize = true)
+    {
+        List<DungeonGridCell> doors = new();
+
+        foreach (var edge in pathfinding)
+        {
+            int indexFrom = _roomCenters.FindIndex(center => center == edge.PointA);
+            int indexTo = _roomCenters.FindIndex(center => center == edge.PointB);
+
+            if (indexFrom == -1 || indexTo == -1)
+            {
+                Debug.LogWarning("Could not find room for edge endpoints.");
+                continue;
+            }
+
+            DungeonRoom roomFrom = _generatedRooms[indexFrom];
+            DungeonRoom roomTo = _generatedRooms[indexTo];
+
+            DungeonGridCell tileFrom = roomFrom.Cells[0];
+            DungeonGridCell tileTo = roomTo.Cells[0];
+
+            foreach (var cell in roomTo.Cells)
+            {
+                if (Vector3.Distance(cell.Position, roomFrom.Position) <
+                Vector3.Distance(tileFrom.Position, roomFrom.Position))
+                {
+                    tileTo = cell;
+                }
+            }
+
+            foreach (var cell in roomFrom.Cells)
+            {
+                if (Vector3.Distance(cell.Position, roomTo.Position) <
+                Vector3.Distance(tileTo.Position, roomTo.Position))
+                {
+                    tileFrom = cell;
+                }
+            }
+
+            if (visualize)
+            { 
+                if (tileFrom.RoomInstance != null)
+                {
+                    if (tileFrom.RoomInstance.TryGetComponent<Renderer>(out var renderer))
+                    {
+                        // Use a unique material instance to ensure color changes are visible
+                        renderer.material = new Material(renderer.material);
+                        renderer.material.color = Color.yellow;
+                    }
+                }
+
+                if (tileTo.RoomInstance != null)
+                {
+                    if (tileTo.RoomInstance.TryGetComponent<Renderer>(out var renderer))
+                    {
+                        renderer.material = new Material(renderer.material);
+                        renderer.material.color = Color.yellow;
+                    }
+                }
+            }
+
+            doors.Add(tileFrom);
+            doors.Add(tileTo);
+
+        }
+
+        return doors;
     }
 
     void Update()

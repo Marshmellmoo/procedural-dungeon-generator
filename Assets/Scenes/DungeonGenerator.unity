@@ -460,9 +460,9 @@ MonoBehaviour:
     y: 1
     z: 1
   dungeonMaximumSize:
-    x: 3
+    x: 5
     y: 1
-    z: 3
+    z: 5
   roomMargins:
     x: 1
     y: 1

@@ -44,26 +44,27 @@ public HashSet<Edge> EdgeList;
 
     // -- Privates --
     Random random;
-    float killChance = .15f;
-    bool active = false;
-
+    readonly float killChance = .01f;
 
     public DulaneyGraph()
     {
+        random = new();
         ChosenEdges = new HashSet<Edge>();
+        RemainingEdges = new HashSet<Edge>();
         EdgeList = new HashSet<Edge>();
     }
 
-    public void AddEdge(Tetrahedralization.Edge edge)
-    {
-        Edge newEdge = new(edge);
-        EdgeList.Add(newEdge);
-        active = true;
-    }
+    // public void AddEdge(Tetrahedralization.Edge edge)
+    // {
+    //     Edge newEdge = new(edge);
+    //     EdgeList.Add(newEdge);
+    //     active = true;
+    // }
 
-    public List<DulaneyGraph.Edge> MinimumSpanningTree(Vector3 start)
+    public List<DulaneyGraph.Edge> MinimumSpanningTree(List<Edge> edges, Vector3 start)
     {
-        if (!active) { return null; }
+
+        EdgeList = new HashSet<Edge>(edges);
 
         HashSet<Vector3> allVerticies = new();
         HashSet<Vector3> visitedVerticies = new();
@@ -89,7 +90,8 @@ public HashSet<Edge> EdgeList;
 
             foreach (var edge in unusedEdges)
             {
-                if (visitedVerticies.Contains(edge.PointA) || visitedVerticies.Contains(edge.PointB))
+                if ((visitedVerticies.Contains(edge.PointA) && !visitedVerticies.Contains(edge.PointB)) ||
+                (!visitedVerticies.Contains(edge.PointA) && visitedVerticies.Contains(edge.PointB)))
                 {
                     if (edge.Distance < minimumCost)
                     {
@@ -102,12 +104,15 @@ public HashSet<Edge> EdgeList;
 
             if (minimumCostEdge != null)
             {
+
+                Vector3 addedVertex = visitedVerticies.Contains(minimumCostEdge.PointA) ?
+                                      minimumCostEdge.PointB : minimumCostEdge.PointA;
+
                 bestRoute.Add(minimumCostEdge);
-                visitedVerticies.Add(minimumCostEdge.PointA);
-                visitedVerticies.Add(minimumCostEdge.PointB);
-                allVerticies.Remove(minimumCostEdge.PointA);
-                allVerticies.Remove(minimumCostEdge.PointB);
-                unusedEdges.Remove(minimumCostEdge);
+                unusedEdges.Remove(minimumCostEdge);                
+                visitedVerticies.Add(addedVertex);
+                allVerticies.Remove(addedVertex);
+
             }
         }
 
@@ -117,8 +122,9 @@ public HashSet<Edge> EdgeList;
     }
 
     public void IncludeRandomEdges() {
-        
-        foreach (var edge in RemainingEdges)
+
+        List<Edge> remainingEdges = new List<Edge>(RemainingEdges);
+        foreach (var edge in remainingEdges)
         {
             if (random.NextDouble() < killChance)
             {
